@@ -36,7 +36,7 @@ p{margin:0;min-height:1.4em}
 <p id="m" role="status"></p>
 </form>
 <script type="module">
-const V = 'd/ff4c01fbacec6c89414605d56b83f23f', SALZ = 'wDVXQxlx7+BLDyJ35CC7Tw==', RUNDEN = 1000000, $ = i => document.getElementById(i), m = t => ($('m').textContent = t);
+const V = 'd/69268f8d97c6c4bdb5ce5225f5eed0c3', SALZ = 'wDVXQxlx7+BLDyJ35CC7Tw==', RUNDEN = 1000000, $ = i => document.getElementById(i), m = t => ($('m').textContent = t);
 const db = f => new Promise((ok, no) => { const q = indexedDB.open('paleoklick-tor', 1); q.onupgradeneeded = () => q.result.createObjectStore('s'); q.onerror = () => no(q.error); q.onsuccess = () => { const t = q.result.transaction('s', 'readwrite'), r = f(t.objectStore('s')); t.oncomplete = () => (q.result.close(), ok(r?.result)); t.onerror = () => no(t.error); }; });
 const passt = async k => { const r = await fetch(V, { cache: 'no-cache' }); if (!r.ok) throw Error('netz'); const b = await r.arrayBuffer(); try { await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12), additionalData: new TextEncoder().encode('verzeichnis') }, k, b.slice(12)); return true; } catch { return false; } };
 const hinein = async () => {

@@ -1,7 +1,7 @@
-/* PALEOKLICK · private Fassung. Wird von tools/privat-online.mjs erzeugt, Stand ff4c01fbacec6c89414605d56b83f23f.
+/* PALEOKLICK · private Fassung. Wird von tools/privat-online.mjs erzeugt, Stand 69268f8d97c6c4bdb5ce5225f5eed0c3.
    Auf dem Server und im Speicher des Geräts liegt alles verschlüsselt. Entschlüsselt wird erst hier, mit dem Schlüssel, den die Passwortseite ablegt. */
 const LAGER = 'paleoklick-privat',
-  VERZEICHNIS = 'd/ff4c01fbacec6c89414605d56b83f23f';
+  VERZEICHNIS = 'd/69268f8d97c6c4bdb5ce5225f5eed0c3';
 const wurzel = new URL('./', location.href),
   MERKER = new URL('__alles__', wurzel).href,
   adresse = n => new URL(n, wurzel).href;
@@ -21,10 +21,24 @@ const ausDb = () =>
   });
 const oeffne = async (schluessel, b, name) =>
   crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12), additionalData: new TextEncoder().encode(name) }, schluessel, b.slice(12));
-async function hole(c, n) {
-  const res = await fetch(new Request(adresse(n), { cache: 'no-cache' }));
-  if (res.status !== 200) throw Error(`${res.status} ${n}`);
-  await c.put(adresse(n), res.clone());
+// Wackelt das Netz, versucht es die Datei bis zu dreimal
+async function netz(adresse) {
+  for (let i = 0; ; i++) {
+    try {
+      const res = await fetch(new Request(adresse, { cache: 'no-cache' }));
+      if (res.status === 200) return res;
+      throw Error(`${res.status} ${adresse}`);
+    } catch (e) {
+      if (i >= 2) throw e;
+      await new Promise(ok => setTimeout(ok, 400 * 2 ** i));
+    }
+  }
+}
+// streng: Beim Speichern für offline muss jede Datei wirklich liegen. Sonst zählt nur, dass die App sie bekommt, auch bei vollem Speicher
+async function hole(c, n, streng) {
+  const res = await netz(adresse(n)),
+    legt = c.put(adresse(n), res.clone());
+  streng ? await legt : legt.catch(() => {});
   return res;
 }
 async function offen() {
@@ -48,7 +62,7 @@ async function speichere(c, namen, melde) {
   melde?.(fertig, gesamt);
   const arbeiter = async () => {
     while (rest.length) {
-      await hole(c, rest.shift());
+      await hole(c, rest.shift(), true);
       melde?.(++fertig, gesamt);
     }
   };
