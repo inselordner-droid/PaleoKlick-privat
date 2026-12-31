@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PALEOKLICK</title>
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#1F3B33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PaleoKlick">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 50% 30%,#2f5a4c,#12271f 75%);font:18px/1.4 ui-rounded,system-ui,sans-serif;color:#1f3b33}
+form{width:min(360px,100%);padding:26px;border-radius:26px;background:#fffdf7;box-shadow:inset 0 -5px 0 #d8cfbc,0 14px 34px #0007;display:grid;gap:14px;text-align:center}
+img{width:96px;height:96px;border-radius:24px;margin:-70px auto 0;box-shadow:0 8px 20px #0006}
+h1{margin:0;font-size:26px;letter-spacing:.04em}
+label{font-weight:600}
+input,button{width:100%;min-height:54px;border:0;border-radius:18px;font:inherit}
+input{padding:0 16px;background:#f6f1e6;box-shadow:inset 0 0 0 2px #d8cfbc;color:inherit}
+input:focus-visible{outline:3px solid #2db49b}
+button{background:#f7b23b;box-shadow:inset 0 -4px 0 #c6861a;font-weight:800;color:inherit;cursor:pointer}
+button:disabled{opacity:.6}
+p{margin:0;min-height:1.4em}
+</style>
+</head>
+<body>
+<form id="f">
+<img src="icons/icon-192.png" alt="">
+<h1>PALEOKLICK</h1>
+<label for="p">Passwort</label>
+<input id="p" type="password" autocomplete="current-password" required autofocus>
+<button id="b">Öffnen</button>
+<p id="m" role="status"></p>
+</form>
+<script type="module">
+const V = 'd/6b5a19fe9e9156e85d0fcd0f070ba1a5', SALZ = 'wDVXQxlx7+BLDyJ35CC7Tw==', RUNDEN = 1000000, $ = i => document.getElementById(i), m = t => ($('m').textContent = t);
+const db = f => new Promise((ok, no) => { const q = indexedDB.open('paleoklick-tor', 1); q.onupgradeneeded = () => q.result.createObjectStore('s'); q.onerror = () => no(q.error); q.onsuccess = () => { const t = q.result.transaction('s', 'readwrite'), r = f(t.objectStore('s')); t.oncomplete = () => (q.result.close(), ok(r?.result)); t.onerror = () => no(t.error); }; });
+const passt = async k => { const r = await fetch(V, { cache: 'no-cache' }); if (!r.ok) throw Error('netz'); const b = await r.arrayBuffer(); try { await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12), additionalData: new TextEncoder().encode('verzeichnis') }, k, b.slice(12)); return true; } catch { return false; } };
+const hinein = async () => {
+  m('Wird geladen …');
+  const r = await navigator.serviceWorker.register('sw.js');
+  await navigator.serviceWorker.ready;
+  r.active?.postMessage('neu');
+  if (!navigator.serviceWorker.controller) await new Promise(ok => { navigator.serviceWorker.addEventListener('controllerchange', ok, { once: true }); setTimeout(ok, 4000); });
+  const q = new URLSearchParams(location.search); q.delete('raus');
+  location.replace('./' + (q.size ? '?' + q : '') + location.hash);
+};
+const zu = !isSecureContext || !navigator.serviceWorker;
+if (zu) { m('Dieser Browser kann die App nicht öffnen. Bitte über https und nicht im privaten Fenster öffnen.'); $('b').disabled = true; }
+else if (new URLSearchParams(location.search).has('raus')) { await db(s => s.delete('k')); navigator.serviceWorker.controller?.postMessage('neu'); m('Abgemeldet'); }
+else {
+  const k = await db(s => s.get('k')).catch(() => 0);
+  // Nur einmal von selbst versuchen, damit nie eine Schleife entsteht
+  if (k && !sessionStorage.versucht) { sessionStorage.versucht = 1; if (await passt(k).catch(() => 0)) await hinein(); }
+}
+$('f').onsubmit = async e => {
+  e.preventDefault(); if (zu) return; $('b').disabled = true; m('Einen Moment …');
+  try {
+    const p = await crypto.subtle.importKey('raw', new TextEncoder().encode($('p').value.normalize('NFC')), 'PBKDF2', false, ['deriveKey']),
+      k = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: Uint8Array.from(atob(SALZ), c => c.charCodeAt(0)), iterations: RUNDEN }, p, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    if (await passt(k)) { await db(s => s.put(k, 'k')); return await hinein(); }
+    m('Das Passwort stimmt nicht.'); $('p').select();
+  } catch { m('Keine Verbindung. Bitte noch einmal versuchen.'); }
+  $('b').disabled = false;
+};
+</script>
+</body>
+</html>
