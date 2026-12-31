@@ -1,7 +1,7 @@
-/* PALEOKLICK · private Fassung. Wird von tools/privat-online.mjs erzeugt, Stand 6b5a19fe9e9156e85d0fcd0f070ba1a5.
+/* PALEOKLICK · private Fassung. Wird von tools/privat-online.mjs erzeugt, Stand ff4c01fbacec6c89414605d56b83f23f.
    Auf dem Server und im Speicher des Geräts liegt alles verschlüsselt. Entschlüsselt wird erst hier, mit dem Schlüssel, den die Passwortseite ablegt. */
 const LAGER = 'paleoklick-privat',
-  VERZEICHNIS = 'd/6b5a19fe9e9156e85d0fcd0f070ba1a5';
+  VERZEICHNIS = 'd/ff4c01fbacec6c89414605d56b83f23f';
 const wurzel = new URL('./', location.href),
   MERKER = new URL('__alles__', wurzel).href,
   adresse = n => new URL(n, wurzel).href;
